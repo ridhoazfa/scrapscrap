@@ -17,7 +17,7 @@ USAGE:
   scrapscrap [command / options]
 
 OPTIONS:
-  --ui                      Launch the Apple-grade Lead Studio Web UI (default: port 3800)
+  --ui                      Launch the Lead Studio web UI (default: port 3800)
   --port <number>           Specify Web Studio port (default: 3800)
   --cities <list>           Comma-separated city targets (e.g. "Jakarta,Bandung" or "Austin,Dallas")
   --country <name>          Country name or slug (e.g. "indonesia", "united-states")

@@ -15,7 +15,7 @@
 | `src/core/crawler-pool.js` | Website email extractor | Multi-threaded HTTP crawler with Cloudflare XOR decoder |
 | `src/core/validator.js` | Deliverability verification | 5-layer check with DNS MX queries (`1.1.1.1` & `8.8.8.8`) |
 | `src/data/store.js` | Zero-compilation lead repository | In-memory query engine + atomic JSON/CSV persistence |
-| `src/ui/server.js` | Lead Studio Web server | Serves REST API and Apple-grade dashboard on `http://localhost:3800` |
+| `src/ui/server.js` | Lead Studio Web server | Serves the same-origin REST API and the Studio page on `http://localhost:3800` (loopback only) |
 | `data/leads.json` | Local leads database | Array of qualified business lead records (gitignored) |
 
 ---
@@ -97,12 +97,12 @@ All leads persisted in `data/leads.json` strictly conform to the following schem
   "rating": 4.8,
   "reviewCount": 342,
   "mapsUrl": "https://www.google.com/maps/place/...",
-  "websiteUrl": "https://summitfitnessclub.com",
+  "websiteUrl": "https://summitfitness.example",
   "emails": [
-    "info@summitfitnessclub.com",
-    "membership@summitfitnessclub.com"
+    "info@summitfitness.example",
+    "membership@summitfitness.example"
   ],
-  "primaryEmail": "info@summitfitnessclub.com",
+  "primaryEmail": "info@summitfitness.example",
   "contactPerson": "Alex Rivera",
   "notes": "Premium boutique gym with personal training focus",
   "socialLinks": {

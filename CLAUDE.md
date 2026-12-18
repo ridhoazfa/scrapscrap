@@ -67,7 +67,10 @@ scrapscrap/
 │   └── ui/
 │       ├── server.js        # Native HTTP server & REST API (port 3800)
 │       └── public/
-│           └── index.html   # Apple-grade single-file Lead Studio interface
+│           ├── index.html   # Lead Studio markup (no inline script or style: CSP is default-src 'self')
+│           ├── app.css      # Studio styles and design tokens
+│           ├── app.js       # Studio client (DOM built with textContent, never innerHTML)
+│           └── fonts/       # Self-hosted Cormorant Garamond, Lora, JetBrains Mono (SIL OFL)
 ├── launchers/               # Pre-generated Windows batch files for 48+ countries
 ├── countries.json           # Country, city, and subdistrict coordinates
 ├── data/                    # Runtime storage (gitignored: leads.json, state/)
