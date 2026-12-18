@@ -279,6 +279,12 @@ CSVs exported via Lead Studio (`/api/export/csv`) or CLI (`--export`) follow the
 
 ---
 
+## Built with
+
+ScrapScrap was built by [Ridho Azfa](https://github.com/ridhoazfa) working with AI coding agents: [Google Antigravity](https://antigravity.google/) for the engine and the first releases, and [Claude Code](https://claude.com/claude-code) for the 1.1.0 security pass, the Lead Studio redesign and the route film.
+
+---
+
 ## Star on GitHub
 
 If ScrapScrap saved you from paying a recurring SaaS subscription, please consider starring the repository. It helps other developers and independent builders find the project and supports continued development.
