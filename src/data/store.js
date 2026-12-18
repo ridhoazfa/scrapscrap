@@ -166,16 +166,20 @@ class LeadStore {
     const lead = this.leads.get(id);
     if (!lead) return null;
 
-    if (updates.businessName !== undefined) lead.businessName = updates.businessName;
-    if (updates.city !== undefined) lead.city = updates.city;
-    if (updates.niche !== undefined) lead.niche = updates.niche;
-    if (updates.phone !== undefined) lead.phone = updates.phone;
-    if (updates.websiteUrl !== undefined) lead.websiteUrl = updates.websiteUrl;
-    if (updates.primaryEmail !== undefined) lead.primaryEmail = updates.primaryEmail;
-    if (updates.contactPerson !== undefined) lead.contactPerson = updates.contactPerson;
-    if (updates.notes !== undefined) lead.notes = updates.notes;
-    if (updates.status !== undefined) lead.status = updates.status;
-    if (Array.isArray(updates.emails)) lead.emails = Array.from(new Set(updates.emails));
+    if (!updates || typeof updates !== 'object') return lead;
+    // Updates arrive from the HTTP API: store text only, with a size cap.
+    const text = (v, max = 500) => String(v == null ? '' : v).slice(0, max).trim();
+    for (const field of ['businessName', 'city', 'niche', 'phone', 'primaryEmail', 'contactPerson', 'status']) {
+      if (updates[field] !== undefined) lead[field] = text(updates[field]);
+    }
+    if (updates.notes !== undefined) lead.notes = text(updates.notes, 5000);
+    if (updates.websiteUrl !== undefined) {
+      const url = text(updates.websiteUrl, 2000);
+      lead.websiteUrl = /^https?:\/\//i.test(url) ? url : '';
+    }
+    if (Array.isArray(updates.emails)) {
+      lead.emails = Array.from(new Set(updates.emails.slice(0, 50).map(e => text(e, 254)).filter(Boolean)));
+    }
 
     lead.updatedAt = new Date().toISOString();
     this.leads.set(id, lead);
@@ -224,6 +228,11 @@ class LeadStore {
       list = list.filter(l => l.city && l.city.toLowerCase() === c);
     }
 
+    // Outreach status filter
+    if (options.status && options.status !== 'all') {
+      list = list.filter(l => l.status === options.status);
+    }
+
     // Rating filter
     if (options.minRating) {
       const minR = parseFloat(options.minRating);
@@ -248,11 +257,17 @@ class LeadStore {
     }
 
     // Sort order (default newest first)
-    list.sort((a, b) => new Date(b.updatedAt || b.createdAt) - new Date(a.updatedAt || a.createdAt));
+    const byNewest = (a, b) => new Date(b.updatedAt || b.createdAt) - new Date(a.updatedAt || a.createdAt);
+    const sorters = {
+      rating: (a, b) => (b.rating || 0) - (a.rating || 0) || byNewest(a, b),
+      reviews: (a, b) => (b.reviewCount || 0) - (a.reviewCount || 0) || byNewest(a, b),
+      name: (a, b) => String(a.businessName || '').localeCompare(String(b.businessName || ''))
+    };
+    list.sort(sorters[options.sort] || byNewest);
 
     const total = list.length;
-    const page = parseInt(options.page, 10) || 1;
-    const limit = parseInt(options.limit, 10) || 50;
+    const page = Math.max(1, parseInt(options.page, 10) || 1);
+    const limit = Math.max(1, parseInt(options.limit, 10) || 50);
     const startIndex = (page - 1) * limit;
     const paginated = list.slice(startIndex, startIndex + limit);
 
@@ -275,6 +290,7 @@ class LeadStore {
 
     const cityCounts = {};
     const nicheCounts = {};
+    const statusCounts = {};
 
     for (const l of list) {
       if (l.primaryEmail || (l.emails && l.emails.length > 0)) withEmail++;
@@ -285,6 +301,7 @@ class LeadStore {
       }
       if (l.city) cityCounts[l.city] = (cityCounts[l.city] || 0) + 1;
       if (l.niche) nicheCounts[l.niche] = (nicheCounts[l.niche] || 0) + 1;
+      if (l.status) statusCounts[l.status] = (statusCounts[l.status] || 0) + 1;
     }
 
     return {
@@ -293,6 +310,9 @@ class LeadStore {
       leadsWithoutEmail: total - withEmail,
       multiEmailLeads: multiEmail,
       averageRating: ratedCount > 0 ? (totalRatings / ratedCount).toFixed(1) : '0.0',
+      cities: Object.keys(cityCounts).sort(),
+      niches: Object.keys(nicheCounts).sort(),
+      statusCounts,
       topCities: Object.entries(cityCounts).sort((a, b) => b[1] - a[1]).slice(0, 5),
       topNiches: Object.entries(nicheCounts).sort((a, b) => b[1] - a[1]).slice(0, 5)
     };

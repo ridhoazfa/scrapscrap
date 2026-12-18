@@ -98,3 +98,4 @@ To prevent orphaned Chromium instances without harming the operator's regular br
 
 1. **SSRF Boundary**: `crawler-pool.js` strictly validates target URLs. Requests to private IPv4 blocks (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`), link-local metadata addresses (`169.254.169.254`), bracketed IPv6 loopbacks (`[::1]`), and non-HTTP schemes are rejected both before request initiation and during HTTP 3xx redirects.
 2. **Local Isolation**: Zero telemetry or remote API calls. All scraped records remain on the local disk.
+3. **Studio Boundary**: `src/ui/server.js` binds to loopback, serves no CORS headers, rejects cross-origin and unknown-host requests, and sends a strict Content Security Policy. See `SECURITY.md`.

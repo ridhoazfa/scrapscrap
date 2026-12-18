@@ -12,7 +12,10 @@ if (typeof globalThis.File === 'undefined') {
 const axios = require('axios');
 const cheerio = require('cheerio');
 const EventEmitter = require('events');
+const http = require('http');
 const https = require('https');
+const dns = require('dns');
+const net = require('net');
 const fs = require('fs');
 const path = require('path');
 
@@ -25,7 +28,7 @@ const {
   DEAD_DOMAINS_SET
 } = require('./validator');
 
-const httpsAgent = new https.Agent({ rejectUnauthorized: false });
+
 
 function websiteDedupKey(websiteUrl) {
   if (!websiteUrl || typeof websiteUrl !== 'string') return null;
@@ -41,6 +44,22 @@ function websiteDedupKey(websiteUrl) {
   } catch (_) {
     return null;
   }
+}
+
+// Loopback, private, link-local, carrier-NAT and IPv6 forms that embed an IPv4 address.
+// BlockList also matches IPv4-mapped IPv6 (::ffff:127.0.0.1) against the IPv4 rules.
+const PRIVATE_NETS = new net.BlockList();
+for (const [address, prefix] of [['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8], ['169.254.0.0', 16], ['172.16.0.0', 12], ['192.168.0.0', 16]]) {
+  PRIVATE_NETS.addSubnet(address, prefix, 'ipv4');
+}
+for (const [address, prefix] of [['::', 96], ['64:ff9b::', 96], ['fc00::', 7], ['fe80::', 10]]) {
+  PRIVATE_NETS.addSubnet(address, prefix, 'ipv6');
+}
+
+function isPrivateAddress(address) {
+  const family = net.isIP(address);
+  if (family === 0) return true; // Not an IP: fail closed
+  return PRIVATE_NETS.check(address, family === 6 ? 'ipv6' : 'ipv4');
 }
 
 function isPrivateIpLiteral(urlStr) {
@@ -63,24 +82,28 @@ function isPrivateIpLiteral(urlStr) {
     // 5. Reject cloud metadata endpoints
     if (hostname === '169.254.169.254' || hostname === 'metadata.google.internal' || hostname === 'instance-data') return true;
 
-    // 6. Check IPv4 private ranges (127.0.0.0/8, 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16, 0.0.0.0/8)
-    if (/^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(hostname)) {
-      const parts = hostname.split('.').map(Number);
-      if (parts[0] === 0 || parts[0] === 127 || parts[0] === 10) return true;
-      if (parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31) return true;
-      if (parts[0] === 192 && parts[1] === 168) return true;
-      if (parts[0] === 169 && parts[1] === 254) return true;
-    }
-
-    // 7. Check IPv6 private/link-local/loopback prefixes
-    if (hostname.startsWith('fc') || hostname.startsWith('fd') || hostname.startsWith('fe80') || hostname.startsWith('::ffff:127.')) {
-      return true;
-    }
+    // 6. Check IP literals (IPv4, IPv6 and IPv4-mapped IPv6) against the private ranges
+    if (net.isIP(hostname)) return isPrivateAddress(hostname);
   } catch (_) {
     return true; // Fail closed on malformed URL
   }
   return false;
 }
+
+// A public hostname can still resolve to a private address (DNS-based SSRF, rebinding),
+// so the resolved address is checked again at connect time.
+function safeLookup(hostname, options, callback) {
+  dns.lookup(hostname, options, (err, address, family) => {
+    if (err) return callback(err);
+    const resolved = Array.isArray(address) ? address : [{ address, family }];
+    if (resolved.some(a => isPrivateAddress(a.address))) return callback(new Error('SSRF blocked: host resolves to a private address'));
+    callback(null, address, family);
+  });
+}
+
+const httpAgent = new http.Agent({ lookup: safeLookup });
+// Certificate errors are tolerated because many small-business sites ship broken TLS; only public HTML is read.
+const httpsAgent = new https.Agent({ rejectUnauthorized: false, lookup: safeLookup });
 
 class EmailCrawlerPool extends EventEmitter {
   constructor(options = {}) {
@@ -310,6 +333,8 @@ class EmailCrawlerPool extends EventEmitter {
         timeout: timeout || this.timeoutMs,
         maxRedirects: 3,
         maxContentLength: 5 * 1024 * 1024,
+        proxy: false, // a proxy would resolve hostnames itself and skip safeLookup
+        httpAgent: httpAgent,
         httpsAgent: httpsAgent,
         beforeRedirect: (options) => {
           const redirectUrl = options.href || `${options.protocol}//${options.hostname}${options.path}`;
@@ -547,6 +572,8 @@ EmailCrawlerPool.decodeCloudflareEmail = decodeCloudflareEmail;
 EmailCrawlerPool.cleanEmailAddress = cleanEmailAddress;
 EmailCrawlerPool.websiteDedupKey = websiteDedupKey;
 EmailCrawlerPool.isPrivateIpLiteral = isPrivateIpLiteral;
+EmailCrawlerPool.safeLookup = safeLookup;
+EmailCrawlerPool.isPrivateAddress = isPrivateAddress;
 EmailCrawlerPool.EmailCrawlerPool = EmailCrawlerPool;
 
 module.exports = EmailCrawlerPool;

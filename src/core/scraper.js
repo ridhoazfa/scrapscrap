@@ -1946,8 +1946,9 @@ async function main() {
       args: [
         '--disable-blink-features=AutomationControlled',
         '--disable-dev-shm-usage',
-        '--no-sandbox',
-        '--disable-setuid-sandbox',
+        // Chromium refuses to start as root with its sandbox on (Docker); everywhere else keep it,
+        // because this browser opens arbitrary third-party websites.
+        ...(typeof process.getuid === 'function' && process.getuid() === 0 ? ['--no-sandbox', '--disable-setuid-sandbox'] : []),
         '--ignore-gpu-blocklist',
         '--enable-gpu-rasterization',
         '--enable-zero-copy',

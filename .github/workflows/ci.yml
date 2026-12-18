@@ -38,6 +38,7 @@ jobs:
           node -c src/core/process-reaper.js
           node -c src/data/store.js
           node -c src/ui/server.js
+          node -c src/ui/public/app.js
 
       - name: Run verification test suite
         run: node scripts/verify-ci.cjs
