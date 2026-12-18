@@ -1,15 +1,49 @@
-# ScrapScrap
+<p align="center">
+  <a href="https://github.com/ridhoazfa/scrapscrap/releases/download/v1.1.0/scrapscrap-route.mp4">
+    <img src="docs/media/scrapscrap-route.webp" alt="ScrapScrap in 40 seconds: one search travels from Google Maps to a checked email in the local Lead Studio" width="100%">
+  </a>
+</p>
 
-> Local-first Google Maps lead scraper and website email harvester with native DNS MX deliverability verification and local Lead Studio interface.
+<h1 align="center">ScrapScrap</h1>
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![CI](https://github.com/ridhoazfa/scrapscrap/actions/workflows/ci.yml/badge.svg)](https://github.com/ridhoazfa/scrapscrap/actions/workflows/ci.yml)
-[![GitHub Release](https://img.shields.io/github/v/release/ridhoazfa/scrapscrap?color=blue)](https://github.com/ridhoazfa/scrapscrap/releases)
-[![GitHub Stars](https://img.shields.io/github/stars/ridhoazfa/scrapscrap?style=social)](https://github.com/ridhoazfa/scrapscrap/stargazers)
-[![GitHub Forks](https://img.shields.io/github/forks/ridhoazfa/scrapscrap?style=social)](https://github.com/ridhoazfa/scrapscrap/network/members)
-[![Node.js](https://img.shields.io/badge/Node.js-%3E%3D18.0.0-brightgreen.svg)](https://nodejs.org/)
-[![Playwright](https://img.shields.io/badge/Playwright-Chromium-orange.svg)](https://playwright.dev/)
-[![Zero Cloud Dependency](https://img.shields.io/badge/Cloud%20APIs-Zero%20(100%25%20Local)-success.svg)](#architecture)
+<p align="center">
+  <b>Find local businesses on Google Maps. Keep only the emails that have a working mail server.</b><br>
+  Runs on your own machine. No API keys, no credits, no cloud.
+</p>
+
+<p align="center">
+  <a href="https://github.com/ridhoazfa/scrapscrap/actions/workflows/ci.yml"><img src="https://github.com/ridhoazfa/scrapscrap/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/ridhoazfa/scrapscrap/releases"><img src="https://img.shields.io/github/v/release/ridhoazfa/scrapscrap?color=1b4d70" alt="Release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1b4d70.svg" alt="MIT licence"></a>
+  <a href="https://nodejs.org/"><img src="https://img.shields.io/badge/node-%3E%3D18-2c6a43.svg" alt="Node 18 or newer"></a>
+  <a href="https://github.com/ridhoazfa/scrapscrap/stargazers"><img src="https://img.shields.io/github/stars/ridhoazfa/scrapscrap?style=social" alt="GitHub stars"></a>
+</p>
+
+<p align="center">
+  <a href="#60-second-quickstart">Quickstart</a> ·
+  <a href="#lead-studio">Lead Studio</a> ·
+  <a href="#command-line-interface-cli">CLI</a> ·
+  <a href="#5-layer-deliverability-verification">How emails are checked</a> ·
+  <a href="https://github.com/ridhoazfa/scrapscrap/releases/download/v1.1.0/scrapscrap-route.mp4">Watch the film with sound</a>
+</p>
+
+---
+
+## What it does
+
+1. **Searches Google Maps** district by district with Playwright Chromium, across 47 countries and 24 niches.
+2. **Reads each business website** with a pool of 20 workers (contact, about and footer pages).
+3. **Decodes hidden addresses**, including Cloudflare email obfuscation.
+4. **Checks every address** through five layers, ending with a DNS MX lookup at `1.1.1.1` and `8.8.8.8`.
+5. **Stores leads on your disk** and shows them in Lead Studio, a local web interface with search, filters, editing and CSV export.
+
+## Lead Studio
+
+`npm run ui` opens the studio at `http://localhost:3800`. It listens on your own computer only.
+
+![Lead Studio with the crawl form, route strip and leads table](docs/media/lead-studio.png)
+
+The screenshot and the film use invented sample businesses on `.example` domains.
 
 ---
 
@@ -27,7 +61,7 @@ ScrapScrap runs entirely on your local machine. It automates Google Maps searche
                                                                        |
 +-------------------+      +-----------------------+                   v
 |  Export: CSV / UI | <--- |  Local Store (JSON)   | <--- +--------------------------+
-|  (Apple-grade UI) |      |  (Atomic disk merge)  |      |  5-Layer Deliverability  |
+|  (Offline web UI)  |      |  (Atomic disk merge)  |      |  5-Layer Deliverability  |
 +-------------------+      +-----------------------+      |  (DNS MX @ 1.1.1.1/8.8)  |
                                                           +--------------------------+
 ```
@@ -92,7 +126,7 @@ ScrapScrap includes a command-line interface for terminal usage and automation s
 
 ```bash
 # 1. Verify a single email address via DNS MX query
-node src/cli.js --verify "info@summitfitness.com"
+node src/cli.js --verify "info@summitfitness.example"
 
 # 2. Scrape specific cities and niches with review rating filters
 node src/cli.js --cities "Austin,Dallas" --niche "Gym" --min-rating 4.0 --min-reviews 100
@@ -109,10 +143,10 @@ Sample terminal output:
 $ node src/cli.js --cities "Austin" --niche "Gym" --min-rating 4.0
 [SCRAPER] Starting search: Austin (Gym)...
 [MAPS] Found "Summit Performance Fitness" | 4.9 stars (280 reviews)
-[CRAWLER] Crawling website https://summitfitness.com (20-thread pool)...
+[CRAWLER] Crawling website https://summitfitness.example (20-thread pool)...
 [DNS-MX] Querying Cloudflare (1.1.1.1) and Google (8.8.8.8)...
-[VERIFY] deliverable: true (Active MX record on @summitfitness.com)
-[STORE] Saved lead with email: contact@summitfitness.com
+[VERIFY] deliverable: true (Active MX record on @summitfitness.example)
+[STORE] Saved lead with email: contact@summitfitness.example
 ```
 
 ### JSON Mode for AI Agents & CI/CD

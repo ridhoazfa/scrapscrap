@@ -1,6 +1,6 @@
 {
   "name": "scrapscrap",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Local-first Google Maps and website email harvester with built-in DNS MX verification and Lead Studio GUI",
   "author": "Ridho Azfa",
   "license": "MIT",
